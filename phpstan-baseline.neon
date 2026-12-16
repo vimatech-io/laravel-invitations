@@ -1,7 +1,0 @@
-parameters:
-	ignoreErrors:
-		-
-			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
-			identifier: argument.type
-			count: 1
-			path: src/Http/Controllers/InvitationController.php

@@ -39,6 +39,7 @@ class InvitationController extends Controller
             redirect()->setIntendedUrl($request->url());
         }
 
+        // @phpstan-ignore argument.type (Larastan cannot resolve a package view namespace)
         return view('invitation::preview', [
             'token' => $token,
             'invitation' => $invitation,
