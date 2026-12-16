@@ -143,7 +143,7 @@ class Invitation extends Model
     /** @param Builder<Invitation> $query */
     public function scopeForEmail(Builder $query, string $email): void
     {
-        $query->where('email', $email);
+        $query->where('email', strtolower($email));
     }
 
     /** @param Builder<Invitation> $query */

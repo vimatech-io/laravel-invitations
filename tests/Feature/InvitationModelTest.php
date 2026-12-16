@@ -1,6 +1,8 @@
 <?php
 
+use Illuminate\Support\Facades\Notification;
 use Vimatech\Invitation\Enums\InvitationStatus;
+use Vimatech\Invitation\InvitationManager;
 use Vimatech\Invitation\Models\Invitation;
 use Vimatech\Invitation\Tests\Fixtures\Project;
 use Vimatech\Invitation\Tests\Fixtures\User;
@@ -63,6 +65,14 @@ it('can scope by email', function () {
     ]);
 
     expect(Invitation::forEmail('john@example.com')->count())->toBe(1);
+});
+
+it('scopes by email whatever the case the caller passes', function () {
+    Notification::fake();
+
+    app(InvitationManager::class)->to('John@Example.com')->create();
+
+    expect(Invitation::forEmail('John@Example.com')->count())->toBe(1);
 });
 
 it('can scope by subject', function () {
