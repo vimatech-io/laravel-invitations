@@ -19,8 +19,8 @@ class InvitationNotification extends Notification implements ShouldBeEncrypted, 
     use Queueable;
 
     public function __construct(
-        public readonly Invitation $invitation,
-        public readonly ?string $plainToken = null,
+        public Invitation $invitation,
+        public ?string $plainToken = null,
     ) {}
 
     /** @return array<int, string> */
