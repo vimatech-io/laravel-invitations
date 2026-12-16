@@ -371,7 +371,7 @@ Your notification will receive the `Invitation` model and the plain token in its
 
 ### Translations
 
-All notification strings use Laravel's `__()` helper. Add translations via JSON files:
+All notification strings, the preview page and the messages flashed by the accept and decline routes use Laravel's `__()` helper. Add translations via JSON files:
 
 ```json
 // lang/fr.json
@@ -416,7 +416,7 @@ Disabling `routes.enabled` removes these three routes, and it also removes the r
 
 ### Authentication and routes
 
-The **preview page** (`GET`) is public: anyone with the link can view the invitation details.
+The **preview page** (`GET`) is public: anyone with the link can view the invitation details. An unknown token gets a `404`.
 
 The **accept route** (`POST`) does not carry an `auth` middleware by default, but it does not accept anonymously either: the controller checks for a signed-in user itself. A guest is redirected to the named `login` route (when one exists; otherwise the request is redirected back with an error), with the preview page stored as the session's intended URL, so a login flow that finishes with `redirect()->intended()` returns the user to the invitation. The token is not passed in the login URL's query string.
 

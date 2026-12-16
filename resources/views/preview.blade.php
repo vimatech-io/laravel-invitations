@@ -17,14 +17,14 @@
             <p>{{ __('To: :subject', ['subject' => $invitation->subject->name ?? '']) }}</p>
         @endif
 
-        @if($invitation->isExpired())
-            <p style="color: red;">{{ __('This invitation has expired.') }}</p>
-        @elseif($invitation->isAccepted())
+        @if($invitation->isAccepted())
             <p style="color: green;">{{ __('This invitation has already been accepted.') }}</p>
         @elseif($invitation->isCancelled())
             <p style="color: red;">{{ __('This invitation has been cancelled.') }}</p>
         @elseif($invitation->isDeclined())
             <p style="color: gray;">{{ __('This invitation has been declined.') }}</p>
+        @elseif($invitation->isExpired())
+            <p style="color: red;">{{ __('This invitation has expired.') }}</p>
         @elseif($user)
             <form method="POST" action="{{ route(config('invitation.route_names.accept', 'invitations.accept'), ['token' => $token]) }}" style="display: inline;">
                 @csrf
