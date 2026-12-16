@@ -191,6 +191,12 @@ Invitation::forSubject($project)->get();
 Invitation::invitedBy($user)->get();
 ```
 
+### Email addresses
+
+Every address goes through `Invitation::normalizeEmail()`: surrounding spaces are trimmed and letters are lower-cased, including non-ASCII ones (`JOSÉ@example.com` is stored as `josé@example.com`). That is the only normalisation: accents are not folded (`josé` and `jose` are different addresses for the package), Gmail-style dots and `+tags` are kept, and internationalised domains are not converted to punycode. The same function is used to store the address, by `forEmail()`, and by the email check on accept and decline.
+
+The database can still compare more loosely than the package. On MySQL with an accent-insensitive collation (the default `utf8mb4_0900_ai_ci`, for example), `josé@example.com` and `jose@example.com` are equal, so the duplicate guard treats them as the same address and `forEmail()` returns both.
+
 ## Metadata
 
 Store any custom data with an invitation:

@@ -164,7 +164,7 @@ class Invitation extends Model
 
     public static function normalizeEmail(string $email): string
     {
-        return strtolower(trim($email));
+        return mb_strtolower(trim($email), 'UTF-8');
     }
 
     public function isPending(): bool
