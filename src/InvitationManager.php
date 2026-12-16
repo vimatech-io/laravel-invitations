@@ -61,7 +61,7 @@ class InvitationManager
             throw ValidationException::withMessages(['email' => 'The provided email address is invalid.']);
         }
 
-        $this->email = strtolower($email);
+        $this->email = Invitation::normalizeEmail($email);
 
         return $this;
     }
@@ -454,14 +454,9 @@ class InvitationManager
 
     private function ensureEmailMatches(Invitation $invitation, Model $user): void
     {
-        if ($this->normalizeEmail($invitation->email) !== $this->normalizeEmail($user->getAttribute('email'))) {
+        if (Invitation::normalizeEmail($invitation->email) !== Invitation::normalizeEmail((string) $user->getAttribute('email'))) {
             throw new InvitationEmailMismatchException;
         }
-    }
-
-    private function normalizeEmail(mixed $email): string
-    {
-        return strtolower(trim((string) $email));
     }
 
     private function ensureInvitationUrlCanBeBuilt(): void

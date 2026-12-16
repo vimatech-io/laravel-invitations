@@ -72,7 +72,8 @@ it('scopes by email whatever the case the caller passes', function () {
 
     app(InvitationManager::class)->to('John@Example.com')->create();
 
-    expect(Invitation::forEmail('John@Example.com')->count())->toBe(1);
+    expect(Invitation::forEmail('John@Example.com')->count())->toBe(1)
+        ->and(Invitation::forEmail(' john@example.com ')->count())->toBe(1);
 });
 
 it('can scope by subject', function () {

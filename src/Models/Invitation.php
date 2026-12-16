@@ -143,7 +143,7 @@ class Invitation extends Model
     /** @param Builder<Invitation> $query */
     public function scopeForEmail(Builder $query, string $email): void
     {
-        $query->where('email', strtolower($email));
+        $query->where('email', static::normalizeEmail($email));
     }
 
     /** @param Builder<Invitation> $query */
@@ -161,6 +161,11 @@ class Invitation extends Model
     }
 
     // ──── Helpers ────
+
+    public static function normalizeEmail(string $email): string
+    {
+        return strtolower(trim($email));
+    }
 
     public function isPending(): bool
     {
