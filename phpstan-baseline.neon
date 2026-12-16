@@ -1,7 +1,7 @@
 parameters:
 	ignoreErrors:
 		-
-			rawMessage: 'Method Vimatech\Invitation\Tests\Fixtures\Project::pendingInvitations() should return Illuminate\Database\Eloquent\Relations\MorphMany<Vimatech\Invitation\Models\Invitation, $this(Vimatech\Invitation\Tests\Fixtures\Project)> but returns Illuminate\Database\Eloquent\Builder<Vimatech\Invitation\Models\Invitation>.'
-			identifier: return.type
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
 			count: 1
-			path: tests/Fixtures/Project.php
+			path: src/Http/Controllers/InvitationController.php
