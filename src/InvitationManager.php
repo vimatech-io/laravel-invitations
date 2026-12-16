@@ -287,11 +287,15 @@ class InvitationManager
     {
         $this->ensureInvitationUrlCanBeBuilt();
 
-        $this->guardAgainstDuplicate($invitation->email, $invitation->subject_type, $invitation->subject_id, $invitation->getKey());
+        $resendable = [InvitationStatus::Pending, InvitationStatus::Expired];
+
+        if (in_array($invitation->refresh()->status, $resendable, true)) {
+            $this->guardAgainstDuplicate($invitation->email, $invitation->subject_type, $invitation->subject_id, $invitation->getKey());
+        }
 
         [$plainToken, $hashedToken] = InvitationToken::generate();
 
-        $this->transition($invitation, $this->eligible($invitation, InvitationStatus::Pending, InvitationStatus::Expired), [
+        $this->transition($invitation, $this->eligible($invitation, ...$resendable), [
             'token_hash' => $hashedToken,
             'status' => InvitationStatus::Pending->value,
             'expires_at' => $this->configuredExpiration(),

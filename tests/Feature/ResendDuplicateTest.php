@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Notification;
 use Vimatech\Invitation\Enums\InvitationStatus;
+use Vimatech\Invitation\Exceptions\InvitationAlreadyAcceptedException;
 use Vimatech\Invitation\Exceptions\InvitationAlreadyExistsException;
 use Vimatech\Invitation\InvitationManager;
 use Vimatech\Invitation\Models\Invitation;
@@ -51,4 +52,11 @@ it('revives the expired invitation when duplicates are allowed', function () {
     config()->set('invitation.duplicates.allow_pending_for_same_email_and_subject', true);
 
     expect(app(InvitationManager::class)->resend($this->expired)->isPending())->toBeTrue();
+});
+
+it('reports an accepted invitation as accepted even when another one is pending', function () {
+    $this->expired->update(['status' => InvitationStatus::Accepted, 'accepted_at' => now()]);
+
+    expect(fn () => app(InvitationManager::class)->resend($this->expired))
+        ->toThrow(InvitationAlreadyAcceptedException::class);
 });
