@@ -71,6 +71,8 @@ php artisan vendor:publish --tag="invitation-migrations"
 php artisan migrate
 ```
 
+The migration stores `subject`, `inviter` and `accepted_by` with `nullableMorphs()`, whose id columns are unsigned big integers. If any model you invite to, invite from, or accept as uses UUID or ULID keys, edit the published migration before running it: replace the matching `nullableMorphs()` with `nullableUuidMorphs()` or `nullableUlidMorphs()`. Without that change, storing such a key fails on MySQL and PostgreSQL.
+
 ### Publish views (optional)
 
 ```bash
@@ -239,6 +241,10 @@ Invitations::to('jane@example.com')
 // Or globally via config:
 // 'expires_after_days' => null,
 ```
+
+## Delivery failures
+
+`send()` creates the invitation, then queues the email. On the `sync` queue the email is sent inside `send()`, so a mail transport failure throws from `send()` after the invitation row was written. Calling `send()` again for the same address and subject then throws `InvitationAlreadyExistsException`: use `resend($invitation)` to retry delivery, which issues a new token for the existing invitation.
 
 ## Duplicate Policy
 
@@ -472,6 +478,9 @@ invitations
   practical protection over HMAC for a database leak: the tokens are 64 random characters, which
   cannot be brute-forced from an HMAC digest either, as long as the HMAC key is not leaked with the
   database. Prefer `hmac` with a dedicated key.
+- Under `hash`, a lookup first looks for an HMAC digest of the token (tokens issued before a switch
+  from `hmac`), so it still needs an HMAC key: `INVITATION_TOKEN_HMAC_KEY` or `APP_KEY`. Without
+  either, or with a dedicated key shorter than 32 characters, it throws `InvitationConfigurationException`.
 - Switching from `hmac` to `hash` keeps the tokens already issued working. Switching from `hash`
   to `hmac` does not: tokens issued under `hash` are no longer found.
 - The plain token is only available at the moment of creation/sending

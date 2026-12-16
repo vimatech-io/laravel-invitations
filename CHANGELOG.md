@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `composer.json`: the package `homepage` now points to `https://vimatech.io/open-source/`, and the author entry carries a `homepage` (`https://adelzemzemi.com/`). Packagist metadata only, no code change.
 - `composer.json` requires `laravel/framework` instead of separate `illuminate/*` components. The package uses `Illuminate\Foundation\Events\Dispatchable` and helpers such as `config()`, `event()`, `route()`, `redirect()` and `__()`, which only the framework ships. A Laravel application already has it, so nothing changes there; a project with only `illuminate/*` components could install the package and then fail at runtime, and is now refused at install.
+- README: how to adapt the published migration for UUID or ULID keys, what happens when the mail transport fails on the `sync` queue (retry with `resend()`), and that the `hash` strategy needs an HMAC key for lookups.
 
 ## [1.3.0] - 2026-09-27
 
