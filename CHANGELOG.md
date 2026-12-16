@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- An `InvitationManager` kept for more than one invitation (constructor-injected in a service, or reused in a bulk loop) carried a failed chain into the next invitation. The builder was only reset after a successful insert, so when the duplicate guard threw `InvitationAlreadyExistsException`, or `send()` threw `InvitationConfigurationException`, the subject, inviter, expiry and metadata stayed on the instance: the next `to($other)->create()` was created against the previous subject with the previous metadata (for example a `role` of `owner`). The 1.2.0 fix only covered the `Invitations` facade. `create()` and `send()` now reset the builder whether they succeed or throw. A chain that is built and never sent still stays on an injected instance: resolve a fresh manager per invitation, or use the facade.
+
 ### Changed
 
 - `composer.json`: the package `homepage` now points to `https://vimatech.io/open-source/`, and the author entry carries a `homepage` (`https://adelzemzemi.com/`). Packagist metadata only, no code change.

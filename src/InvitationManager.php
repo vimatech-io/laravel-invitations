@@ -128,9 +128,13 @@ class InvitationManager
      */
     public function send(): Invitation
     {
-        $this->ensureInvitationUrlCanBeBuilt();
+        try {
+            $this->ensureInvitationUrlCanBeBuilt();
 
-        $invitation = $this->create();
+            $invitation = $this->create();
+        } finally {
+            $this->reset();
+        }
 
         $this->sendNotification($invitation);
 
@@ -143,6 +147,15 @@ class InvitationManager
      * Create the invitation without sending notification.
      */
     public function create(): Invitation
+    {
+        try {
+            return $this->createFromBuilder();
+        } finally {
+            $this->reset();
+        }
+    }
+
+    private function createFromBuilder(): Invitation
     {
         $this->guardAgainstDuplicate();
 
@@ -170,8 +183,6 @@ class InvitationManager
         $invitation->plainToken = $plainToken;
 
         event(new InvitationCreated($invitation));
-
-        $this->reset();
 
         return $invitation;
     }
