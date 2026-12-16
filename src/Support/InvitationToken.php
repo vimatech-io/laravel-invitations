@@ -49,7 +49,13 @@ class InvitationToken
 
     public static function usesHmac(): bool
     {
-        return config('invitation.token_strategy', 'hmac') === 'hmac';
+        $strategy = config('invitation.token_strategy', 'hmac');
+
+        return match ($strategy) {
+            'hmac' => true,
+            'hash' => false,
+            default => throw InvitationConfigurationException::unknownTokenStrategy($strategy),
+        };
     }
 
     public static function hmacHash(string $plainToken): string

@@ -511,7 +511,7 @@ return [
     'decline' => [
         'require_matching_email' => false,
     ],
-    'token_strategy' => 'hmac', // 'hmac' (recommended) or 'hash'
+    'token_strategy' => 'hmac', // 'hmac' (recommended) or 'hash'; any other value is refused
     'token_hmac_key' => env('INVITATION_TOKEN_HMAC_KEY'), // min 32 chars; falls back to APP_KEY
 ];
 ```
@@ -527,7 +527,7 @@ All exceptions extend `InvitationException`:
 - `InvitationCancelledException`: Invitation was cancelled
 - `InvitationDeclinedException`: Invitation was declined by invitee
 - `InvitationAlreadyExistsException`: Duplicate pending invitation
-- `InvitationConfigurationException`: The package is misconfigured (a dedicated HMAC key shorter than 32 characters, no HMAC key at all because `APP_KEY` is empty too, or no way to build the invitation link when sending)
+- `InvitationConfigurationException`: The package is misconfigured (an unknown `token_strategy`, a dedicated HMAC key shorter than 32 characters, no HMAC key at all because `APP_KEY` is empty too, or no way to build the invitation link when sending)
 
 ## Testing
 

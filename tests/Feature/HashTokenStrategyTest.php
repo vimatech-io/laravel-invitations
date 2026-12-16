@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Vimatech\Invitation\Exceptions\InvitationConfigurationException;
 use Vimatech\Invitation\Exceptions\InvitationNotFoundException;
@@ -51,12 +52,22 @@ it('uses the hmac strategy when the setting is missing, as the published config 
     expect(app(InvitationManager::class)->findByToken($invitation->plainToken)->id)->toBe($invitation->id);
 });
 
-it('keeps treating a null strategy as hash', function () {
-    config()->set('invitation.token_strategy', null);
+it('refuses a token strategy it does not know', function (mixed $strategy) {
+    config()->set('invitation.token_strategy', $strategy);
 
-    [, $hashed] = InvitationToken::generate();
+    expect(fn () => InvitationToken::generate())
+        ->toThrow(InvitationConfigurationException::class, 'token_strategy');
+})->with(['HMAC', 'bcrypt', null]);
 
-    expect($hashed)->toStartWith('$2y$');
+it('checks the newest invitations first under the hash strategy', function () {
+    config()->set('invitation.token_strategy', 'hash');
+    $invitation = app(InvitationManager::class)->to('invitee@example.com')->create();
+    DB::enableQueryLog();
+
+    app(InvitationManager::class)->findByToken($invitation->plainToken);
+
+    $scan = collect(DB::getQueryLog())->pluck('query')->first(fn (string $sql) => str_contains($sql, 'like'));
+    expect($scan)->toContain('order by "id" desc');
 });
 
 it('refuses a dedicated HMAC key shorter than 32 characters under the hash strategy', function () {

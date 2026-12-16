@@ -127,7 +127,7 @@ return [
     | Token Hashing Strategy
     |--------------------------------------------------------------------------
     | Supported: "hmac" (recommended, keyed by token_hmac_key below) and "hash"
-    | (Hash::make, bcrypt by default). "hmac" finds a token with one indexed
+    | (Hash::make, bcrypt by default). Any other value is refused. "hmac" finds a token with one indexed
     | query. "hash" runs one password hash check per stored invitation, whatever
     | its status, for every token looked up, including every unknown token sent
     | to the public preview route. Switching from "hash" to "hmac" makes tokens
