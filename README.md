@@ -457,9 +457,8 @@ invitations
   value first: the hashes are byte-identical. Rotate the two independently afterwards.
 - Hash (`token_strategy` set to `hash`, bcrypt by default): non-deterministic, so a lookup cannot
   use the index. Every token looked up, valid or not, costs one password hash check per stored
-  invitation, accepted and cancelled ones included, scanning newest first. At bcrypt's default cost
-  of 10, measured on a laptop, that is about 60 ms per stored row for one unknown token sent to
-  the public preview route. It adds no
+  invitation, accepted and cancelled ones included, scanning newest first: an unknown token sent to
+  the public preview route costs one bcrypt check per stored row. It adds no
   practical protection over HMAC for a database leak: the tokens are 64 random characters, which
   cannot be brute-forced from an HMAC digest either, as long as the HMAC key is not leaked with the
   database. Prefer `hmac` with a dedicated key.
