@@ -484,7 +484,8 @@ invitations
   them. To adopt one without invalidating tokens already sent, set it to your current `APP_KEY`
   value first: the hashes are byte-identical. Rotate the two independently afterwards.
 - Hash (`token_strategy` set to `hash`, bcrypt by default): non-deterministic, so a lookup cannot
-  use the index. A token is checked against the stored invitations one by one, newest first,
+  use the index. A token is checked against the stored invitations one by one, newest first by
+  primary key (true for integer, ULID and UUIDv7 keys; with UUIDv4 keys the order is arbitrary),
   accepted and cancelled ones included, until one matches: an unknown token sent to the public
   preview route costs one bcrypt check per stored row. It adds no
   practical protection over HMAC for a database leak: the tokens are 64 random characters, which
