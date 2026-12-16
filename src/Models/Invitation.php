@@ -59,6 +59,12 @@ class Invitation extends Model
      */
     public ?string $plainToken = null;
 
+    /** @return array<int, string> */
+    public function __sleep(): array
+    {
+        return array_values(array_diff(parent::__sleep(), ['plainToken']));
+    }
+
     protected function casts(): array
     {
         return [

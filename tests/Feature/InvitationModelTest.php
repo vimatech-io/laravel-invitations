@@ -151,3 +151,13 @@ it('detects declined invitation', function () {
 
     expect($invitation->isDeclined())->toBeTrue();
 });
+
+it('keeps the plain token out of a serialized invitation', function () {
+    Notification::fake();
+
+    $invitation = app(InvitationManager::class)->to('a@example.com')->create();
+
+    expect($invitation->plainToken)->toHaveLength(64)
+        ->and(serialize($invitation))->not->toContain($invitation->plainToken)
+        ->and(unserialize(serialize($invitation))->plainToken)->toBeNull();
+});
