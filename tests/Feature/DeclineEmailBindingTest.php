@@ -37,11 +37,8 @@ describe('when declining requires the invited user', function () {
         config()->set('invitation.decline.require_matching_email', true);
     });
 
-    it('refuses a decline without a user', function () {
-        expect(fn () => app(InvitationManager::class)->decline($this->invitation->plainToken))
-            ->toThrow(InvitationEmailMismatchException::class);
-
-        expect($this->invitation->fresh()->isPending())->toBeTrue();
+    it('leaves a decline without a user to the caller, as accept() does', function () {
+        expect(app(InvitationManager::class)->decline($this->invitation->plainToken)->isDeclined())->toBeTrue();
     });
 
     it('refuses a decline by another user', function () {

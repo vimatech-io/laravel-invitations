@@ -22,6 +22,7 @@ use Vimatech\Invitation\InvitationManager;
  * @method static \Vimatech\Invitation\Models\Invitation acceptForNewUser(string $token, \Illuminate\Database\Eloquent\Model $user)
  * @method static \Vimatech\Invitation\Models\Invitation cancel(\Vimatech\Invitation\Models\Invitation $invitation)
  * @method static \Vimatech\Invitation\Models\Invitation decline(string $token, ?\Illuminate\Database\Eloquent\Model $user = null)
+ * @method static bool declineRequiresMatchingEmail()
  * @method static \Vimatech\Invitation\Models\Invitation resend(\Vimatech\Invitation\Models\Invitation $invitation)
  * @method static \Vimatech\Invitation\Models\Invitation findByToken(string $token)
  * @method static void acceptedUsing(?\Closure $callback)

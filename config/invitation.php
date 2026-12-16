@@ -62,10 +62,11 @@ return [
     | Declining
     |--------------------------------------------------------------------------
     | Off by default: anyone holding the link can decline, signed in or not.
-    | Set to true to bind declining to the invited address like accepting:
-    | decline() then throws InvitationEmailMismatchException unless it is given
-    | a user whose email matches, and the decline route sends a guest to the
-    | login page first.
+    | Set to true and decline($token, $user) throws
+    | InvitationEmailMismatchException when the user's email differs from the
+    | invited address, and the decline route sends a guest to the login page.
+    | decline($token) with no user is never checked, as with accept(): an
+    | application calling it itself decides who may decline.
     */
     'decline' => [
         'require_matching_email' => false,

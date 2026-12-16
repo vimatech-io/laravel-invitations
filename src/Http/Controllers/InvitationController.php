@@ -76,7 +76,7 @@ class InvitationController extends Controller
     {
         $user = $request->user();
 
-        if (! $user && config('invitation.decline.require_matching_email', false)) {
+        if (! $user && $this->manager->declineRequiresMatchingEmail()) {
             return $this->redirectGuestToLogin($token, 'Please log in to decline the invitation.');
         }
 

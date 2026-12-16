@@ -266,7 +266,7 @@ class InvitationManager
     {
         $invitation = $this->findByToken($token);
 
-        if (config('invitation.decline.require_matching_email', false)) {
+        if ($user && $this->declineRequiresMatchingEmail()) {
             $this->ensureEmailMatches($invitation, $user);
         }
 
@@ -278,6 +278,11 @@ class InvitationManager
         event(new InvitationDeclined($invitation));
 
         return $invitation;
+    }
+
+    public function declineRequiresMatchingEmail(): bool
+    {
+        return (bool) config('invitation.decline.require_matching_email', false);
     }
 
     /**
@@ -447,9 +452,9 @@ class InvitationManager
         };
     }
 
-    private function ensureEmailMatches(Invitation $invitation, ?Model $user): void
+    private function ensureEmailMatches(Invitation $invitation, Model $user): void
     {
-        if ($this->normalizeEmail($invitation->email) !== $this->normalizeEmail($user?->getAttribute('email'))) {
+        if ($this->normalizeEmail($invitation->email) !== $this->normalizeEmail($user->getAttribute('email'))) {
             throw new InvitationEmailMismatchException;
         }
     }

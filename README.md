@@ -166,7 +166,7 @@ Invitations::decline($token);
 Invitations::decline($token, $user); // checked when invitation.decline.require_matching_email is true
 ```
 
-By default, declining is not bound to the invitee: anyone holding the link can decline, signed in or not, and the package's decline route accepts guests. A declined invitation cannot be resent, but the inviter can send a new one to the same address. Set `invitation.decline.require_matching_email` to `true` to bind declining like accepting: `decline()` then throws `InvitationEmailMismatchException` unless it is given a user whose email matches the invited address (trimmed, case-insensitive), and the decline route sends a guest to the login page first, as the accept route does.
+By default, declining is not bound to the invitee: anyone holding the link can decline, signed in or not, and the package's decline route accepts guests. A declined invitation cannot be resent, but the inviter can send a new one to the same address. Set `invitation.decline.require_matching_email` to `true` to bind declining to the invitee: `decline($token, $user)` then throws `InvitationEmailMismatchException` when `$user`'s email differs from the invited address (trimmed, case-insensitive), and the package's decline route sends a guest to the login page first, as the accept route does. `decline($token)` with no user is never checked, exactly like `accept($token)`: an application that calls it directly decides itself who may decline.
 
 ### Resending an invitation
 
