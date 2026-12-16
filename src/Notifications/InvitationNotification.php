@@ -41,10 +41,18 @@ class InvitationNotification extends Notification implements ShouldBeEncrypted, 
 
         $inviterName = $this->getInviterName();
         if ($inviterName) {
-            $message->line(__('Invited by: :name', ['name' => $inviterName]));
+            $message->line(__('Invited by: :name', ['name' => static::escapeMarkdown($inviterName)]));
         }
 
         return $message;
+    }
+
+    /**
+     * HTML is escaped by the mail template before Markdown is parsed, so <, > and & are left alone here.
+     */
+    public static function escapeMarkdown(string $text): string
+    {
+        return (string) preg_replace('/([\\\\`*_{}\[\]()#+\-.!|~])/', '\\\\$1', $text);
     }
 
     protected function getSubjectLine(): string
