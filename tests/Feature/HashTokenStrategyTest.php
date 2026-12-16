@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\Hashing\BcryptHasher;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Vimatech\Invitation\Exceptions\InvitationConfigurationException;
 use Vimatech\Invitation\Exceptions\InvitationNotFoundException;
@@ -59,15 +60,18 @@ it('refuses a token strategy it does not know', function (mixed $strategy) {
         ->toThrow(InvitationConfigurationException::class, 'token_strategy');
 })->with(['HMAC', 'bcrypt', null]);
 
-it('checks the newest invitations first under the hash strategy', function () {
+it('finds the newest invitation after one password check under the hash strategy', function () {
     config()->set('invitation.token_strategy', 'hash');
-    $invitation = app(InvitationManager::class)->to('invitee@example.com')->create();
-    DB::enableQueryLog();
+    foreach (range(1, 3) as $i) {
+        app(InvitationManager::class)->to("older{$i}@example.com")->create();
+    }
+    $newest = app(InvitationManager::class)->to('newest@example.com')->create();
 
-    app(InvitationManager::class)->findByToken($invitation->plainToken);
+    $hasher = new CountingBcryptHasher;
+    Hash::swap($hasher);
 
-    $scan = collect(DB::getQueryLog())->pluck('query')->first(fn (string $sql) => str_contains($sql, 'like'));
-    expect($scan)->toContain('order by "id" desc');
+    expect(app(InvitationManager::class)->findByToken($newest->plainToken)->id)->toBe($newest->id)
+        ->and($hasher->checks)->toBe(1);
 });
 
 it('refuses a dedicated HMAC key shorter than 32 characters under the hash strategy', function () {
@@ -88,3 +92,15 @@ it('refuses with a configuration error when there is no HMAC key at all', functi
     expect(fn () => app(InvitationManager::class)->findByToken($invitation->plainToken))
         ->toThrow(InvitationConfigurationException::class);
 });
+
+class CountingBcryptHasher extends BcryptHasher
+{
+    public int $checks = 0;
+
+    public function check(#[\SensitiveParameter] $value, $hashedValue, array $options = []): bool
+    {
+        $this->checks++;
+
+        return parent::check($value, $hashedValue, $options);
+    }
+}
