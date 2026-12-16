@@ -346,6 +346,10 @@ class CustomInvitationNotification extends InvitationNotification
 }
 ```
 
+The inviter's name is escaped with `InvitationNotification::escapeMarkdown()` before it goes into the mail, so a name cannot turn into a link. Apply it to any value a user controls (a subject name, a custom message) that your notification puts in a mail line; the subject line is a header and is not parsed as Markdown.
+
+The manager sets the notification's locale to the application locale at the time of sending, so a queued email is rendered in the sender's language, not the queue worker's. A notification that sets its own locale keeps it.
+
 ### Or create a fully custom notification
 
 ```php

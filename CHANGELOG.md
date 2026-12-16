@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Under the `hash` token strategy, `findByToken()` (and so `accept()`, `decline()` and the preview route) threw `RuntimeException` ("This password does not use the Bcrypt algorithm") as soon as it reached a row written under the `hmac` strategy, so after switching from `hmac` to `hash` no token issued before the first such row was ever found, and every unknown token produced a server error. The lookup now finds HMAC rows with one indexed query and checks password hashes only against rows that hold one. Under `hash`, the HMAC lookup needs a usable HMAC key: a dedicated `invitation.token_hmac_key` shorter than 32 characters is now refused there too, with `InvitationConfigurationException`, and so is a configuration with neither a dedicated key nor `APP_KEY` (under either strategy), which used to fail with a `TypeError`. Such an application could not queue the encrypted invitation notification anyway.
 - The token strategy fell back to `hash` when `invitation.token_strategy` was absent from the configuration, while the published config and the README make `hmac` the default. An absent key now means `hmac`. A key that is present keeps its meaning, so no stored token changes: `hmac` means HMAC, and any other value, `null` included, still means `hash`.
 - Under the `hash` strategy, stored invitations are now checked newest first, so a recent invitation is found after fewer password hash checks. An unknown token still costs one check per stored invitation: see the README, which no longer describes this strategy as resistant to database leaks in a way HMAC is not.
+- **Security.** The inviter's name was placed in the invitation email as Markdown: a name such as `[Claim your bonus](https://phishing.example)` rendered as a real link in a message sent from the application's own address. HTML was already escaped, Markdown was not. `InvitationNotification` now escapes Markdown in the inviter name with the new `InvitationNotification::escapeMarkdown()`, which a custom notification should apply to any other user-controlled value it puts in a mail line.
+- A queued invitation email was rendered in the queue worker's locale, not in the locale of the request that sent it: an invitation sent from a French page reached the invitee in English. The manager now sets the notification's locale to the current application locale, unless the notification already sets one.
 
 ### Added
 
@@ -28,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `InvitationToken::usesHmac()`. `InvitationToken::hmacHash()` is now public: a subclass that overrides it must declare it public.
 - `InvitationConfigurationException::hmacKeyMissing()`.
 - `Invitation::normalizeEmail()`.
+- `InvitationNotification::escapeMarkdown()`.
 
 ### Changed
 

@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Notifications\Notification as BaseNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -477,10 +478,13 @@ class InvitationManager
         /** @var class-string $notificationClass */
         $notificationClass = config('invitation.notification');
 
-        $plainToken = $invitation->plainToken;
+        $notification = new $notificationClass($invitation, $invitation->plainToken);
 
-        Notification::route('mail', $invitation->email)
-            ->notify(new $notificationClass($invitation, $plainToken));
+        if ($notification instanceof BaseNotification && $notification->locale === null) {
+            $notification->locale(app()->getLocale());
+        }
+
+        Notification::route('mail', $invitation->email)->notify($notification);
     }
 
     private function runAcceptanceHandler(Invitation $invitation, ?Model $user): void
