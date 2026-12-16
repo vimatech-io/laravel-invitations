@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Vimatech\Invitation\InvitationManager;
 use Vimatech\Invitation\Notifications\InvitationNotification;
@@ -90,6 +91,40 @@ it('sends a queued invitation in the locale of the request that sent it', functi
 
     expect($message?->getOriginalMessage()->getSubject())->toBe('Vous avez été invité');
 });
+
+function sentSubjectWhileRequestIsFrench(): ?string
+{
+    config()->set('queue.default', 'sync');
+    config()->set('mail.default', 'array');
+    app('translator')->addLines(['*.You have been invited' => 'Vous avez été invité'], 'fr');
+    app()->setLocale('fr');
+
+    app(InvitationManager::class)->to('invitee@example.com')->send();
+
+    return app('mailer')->getSymfonyTransport()->messages()->first()?->getOriginalMessage()->getSubject();
+}
+
+it('keeps the locale a custom notification sets for itself', function () {
+    config()->set('invitation.notification', FixedLocaleInvitationNotification::class);
+
+    expect(sentSubjectWhileRequestIsFrench())->toBe('You have been invited');
+});
+
+it('lets a locale set on the notification channel manager win over the request locale', function () {
+    Notification::locale('en');
+
+    expect(sentSubjectWhileRequestIsFrench())->toBe('You have been invited');
+});
+
+class FixedLocaleInvitationNotification extends InvitationNotification
+{
+    public function __construct(\Vimatech\Invitation\Models\Invitation $invitation, ?string $plainToken = null)
+    {
+        parent::__construct($invitation, $plainToken);
+
+        $this->locale('en');
+    }
+}
 
 class InviterOnItsOwnLineNotification extends InvitationNotification
 {
