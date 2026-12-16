@@ -518,7 +518,7 @@ All exceptions extend `InvitationException`:
 - `InvitationCancelledException`: Invitation was cancelled
 - `InvitationDeclinedException`: Invitation was declined by invitee
 - `InvitationAlreadyExistsException`: Duplicate pending invitation
-- `InvitationConfigurationException`: The package is misconfigured (a dedicated HMAC key shorter than 32 characters, or no way to build the invitation link when sending)
+- `InvitationConfigurationException`: The package is misconfigured (a dedicated HMAC key shorter than 32 characters, no HMAC key at all because `APP_KEY` is empty too, or no way to build the invitation link when sending)
 
 ## Testing
 

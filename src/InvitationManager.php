@@ -343,7 +343,7 @@ class InvitationManager
 
         /** @var Invitation|null $invitation */
         $invitation = $modelClass::query()
-            ->where('token_hash', InvitationToken::hmac($token))
+            ->where('token_hash', InvitationToken::hmacHash($token))
             ->first();
 
         if ($invitation) {

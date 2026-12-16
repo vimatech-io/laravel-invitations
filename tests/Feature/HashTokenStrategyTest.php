@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Notification;
+use Vimatech\Invitation\Exceptions\InvitationConfigurationException;
 use Vimatech\Invitation\Exceptions\InvitationNotFoundException;
 use Vimatech\Invitation\InvitationManager;
 use Vimatech\Invitation\Support\InvitationToken;
@@ -48,4 +49,31 @@ it('uses the hmac strategy when the setting is missing, as the published config 
 
     $invitation = app(InvitationManager::class)->to('invitee@example.com')->create();
     expect(app(InvitationManager::class)->findByToken($invitation->plainToken)->id)->toBe($invitation->id);
+});
+
+it('keeps treating a null strategy as hash', function () {
+    config()->set('invitation.token_strategy', null);
+
+    [, $hashed] = InvitationToken::generate();
+
+    expect($hashed)->toStartWith('$2y$');
+});
+
+it('refuses a dedicated HMAC key shorter than 32 characters under the hash strategy', function () {
+    config()->set('invitation.token_strategy', 'hash');
+    $invitation = app(InvitationManager::class)->to('invitee@example.com')->create();
+    config()->set('invitation.token_hmac_key', 'too-short');
+
+    expect(fn () => app(InvitationManager::class)->findByToken($invitation->plainToken))
+        ->toThrow(InvitationConfigurationException::class, 'at least 32');
+});
+
+it('refuses with a configuration error when there is no HMAC key at all', function () {
+    config()->set('invitation.token_strategy', 'hash');
+    $invitation = app(InvitationManager::class)->to('invitee@example.com')->create();
+    config()->set('invitation.token_hmac_key', null);
+    config()->set('app.key', null);
+
+    expect(fn () => app(InvitationManager::class)->findByToken($invitation->plainToken))
+        ->toThrow(InvitationConfigurationException::class);
 });

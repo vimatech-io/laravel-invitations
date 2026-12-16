@@ -52,12 +52,7 @@ class InvitationToken
         return config('invitation.token_strategy', 'hmac') === 'hmac';
     }
 
-    public static function hmac(string $plainToken): string
-    {
-        return static::hmacHash($plainToken);
-    }
-
-    protected static function hmacHash(string $plainToken): string
+    public static function hmacHash(string $plainToken): string
     {
         return hash_hmac('sha256', $plainToken, static::hmacKey());
     }
@@ -78,8 +73,11 @@ class InvitationToken
             return $key;
         }
 
-        /** @var string $appKey */
         $appKey = config('app.key');
+
+        if (! is_string($appKey) || $appKey === '') {
+            throw InvitationConfigurationException::hmacKeyMissing();
+        }
 
         return $appKey;
     }

@@ -15,6 +15,14 @@ class InvitationConfigurationException extends InvitationException
         );
     }
 
+    public static function hmacKeyMissing(): self
+    {
+        return new self(
+            'No key is available to hash invitation tokens: invitation.token_hmac_key and APP_KEY are both empty. '
+            .'Set INVITATION_TOKEN_HMAC_KEY (at least 32 characters) or APP_KEY.'
+        );
+    }
+
     public static function invitationUrlUnavailable(string $routeName): self
     {
         return new self(
