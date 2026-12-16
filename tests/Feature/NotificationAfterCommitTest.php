@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Vimatech\Invitation\Enums\InvitationStatus;
 use Vimatech\Invitation\InvitationManager;
+use Vimatech\Invitation\Models\Invitation;
 
 beforeEach(function () {
     config()->set('queue.default', 'sync');
@@ -42,4 +45,13 @@ it('sends the invitation at once outside a transaction', function () {
     app(InvitationManager::class)->to('invitee@example.com')->send();
 
     expect($this->sent)->toBe(1);
+});
+
+it('keeps the committed invitation when the mail fails after commit on the sync queue', function () {
+    Event::listen(MessageSending::class, fn () => throw new RuntimeException('transport down'));
+
+    expect(fn () => DB::transaction(fn () => app(InvitationManager::class)->to('invitee@example.com')->send()))
+        ->toThrow(RuntimeException::class, 'transport down');
+
+    expect(Invitation::query()->sole()->status)->toBe(InvitationStatus::Pending);
 });

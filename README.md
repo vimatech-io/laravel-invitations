@@ -244,7 +244,7 @@ Invitations::to('jane@example.com')
 
 ## Delivery failures
 
-`send()` creates the invitation, then queues the email. On the `sync` queue the email is sent inside `send()`, so a mail transport failure throws from `send()` after the invitation row was written. Calling `send()` again for the same address and subject then throws `InvitationAlreadyExistsException`: use `resend($invitation)` to retry delivery, which issues a new token for the existing invitation.
+`send()` creates the invitation, then queues the email. On the `sync` queue the email is sent inside `send()`, so a mail transport failure throws from `send()` after the invitation row was written. Inside a database transaction, the email waits for the transaction to commit (the notification implements `ShouldQueueAfterCommit`): on the `sync` queue a transport failure then throws from the commit, after the invitation row is committed, not from `send()` inside your transaction, so the transaction no longer rolls the invitation back. Either way, calling `send()` again for the same address and subject then throws `InvitationAlreadyExistsException`: use `resend($invitation)` to retry delivery, which issues a new token for the existing invitation.
 
 ## Duplicate Policy
 
