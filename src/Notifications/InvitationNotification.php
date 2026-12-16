@@ -48,11 +48,13 @@ class InvitationNotification extends Notification implements ShouldBeEncrypted, 
     }
 
     /**
-     * HTML is escaped by the mail template before Markdown is parsed, so <, > and & are left alone here.
+     * The mail template HTML-escapes the line before Markdown parses it, so <, > and & must stay unescaped.
      */
-    public static function escapeMarkdown(string $text): string
+    protected static function escapeMarkdown(string $text): string
     {
-        return (string) preg_replace('/([\\\\`*_{}\[\]()#+\-.!|~])/', '\\\\$1', $text);
+        $inline = (string) preg_replace('/([\\\\`*_\[\]!~])/', '\\\\$1', $text);
+
+        return (string) preg_replace('/^(\s*)(?:([#+\-])|(\d+)([.)]))/', '$1$3\\\\$2$4', $inline);
     }
 
     protected function getSubjectLine(): string

@@ -358,7 +358,7 @@ class CustomInvitationNotification extends InvitationNotification
 }
 ```
 
-The inviter's name is escaped with `InvitationNotification::escapeMarkdown()` before it goes into the mail, so a name cannot turn into a link. Apply it to any value a user controls (a subject name, a custom message) that your notification puts in a mail line; the subject line is a header and is not parsed as Markdown.
+The inviter's name is escaped before it goes into the mail, so a name cannot turn into a link, emphasis or a heading. Only the characters that create Markdown structure are escaped (`\`, `` ` ``, `*`, `_`, `[`, `]`, `!`, `~`, and a leading `#`, `+`, `-` or number followed by `.` or `)`), so an ordinary name such as `Jean-Pierre O. (Admin)` appears unchanged in both the HTML and the plain-text part. A notification extending `InvitationNotification` can apply the same protected `static::escapeMarkdown()` to any other value a user controls (a subject name, a custom message) that it puts in a mail line; the subject line is a header and is not parsed as Markdown. A fully custom notification has to escape such values itself.
 
 The manager sets the notification's locale to the application locale at the time of sending, so a queued email is rendered in the sender's language, not the queue worker's. A notification that sets its own locale keeps it.
 
