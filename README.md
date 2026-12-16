@@ -167,7 +167,7 @@ Invitations::decline($token);
 
 ### Resending an invitation
 
-Resend generates a new token and resets the expiration. Only pending or expired invitations can be resent. Accepted and cancelled invitations will throw an exception.
+Resend generates a new token and resets the expiration. Only pending or expired invitations can be resent: accepted, cancelled and declined invitations throw the matching exception. Resending an expired invitation while another invitation is pending for the same email and subject throws `InvitationAlreadyExistsException`, under the same duplicate policy as `send()`.
 
 ```php
 Invitations::resend($invitation);
@@ -239,6 +239,8 @@ By default, sending a second invitation to the same email for the same subject t
 $project->invite('john@example.com')->send(); // ✅
 $project->invite('john@example.com')->send(); // ❌ InvitationAlreadyExistsException
 ```
+
+The guard ignores invitations past their `expires_at`, and `resend()` applies it too. It is a check made before the write, not a database constraint: two requests inviting the same address to the same subject at the same instant can both pass it.
 
 To allow duplicate pending invitations, set this in your config:
 

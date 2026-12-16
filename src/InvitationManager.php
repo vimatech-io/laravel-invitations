@@ -158,7 +158,7 @@ class InvitationManager
 
     private function createFromBuilder(): Invitation
     {
-        $this->guardAgainstDuplicate();
+        $this->guardAgainstDuplicate($this->email, $this->subject?->getMorphClass(), $this->subject?->getKey());
 
         [$plainToken, $hashedToken] = InvitationToken::generate();
 
@@ -283,6 +283,8 @@ class InvitationManager
     {
         $this->ensureInvitationUrlCanBeBuilt();
 
+        $this->guardAgainstDuplicate($invitation->email, $invitation->subject_type, $invitation->subject_id, $invitation->getKey());
+
         [$plainToken, $hashedToken] = InvitationToken::generate();
 
         $this->transition($invitation, $this->eligible($invitation, InvitationStatus::Pending, InvitationStatus::Expired), [
@@ -358,7 +360,7 @@ class InvitationManager
         throw new InvitationNotFoundException;
     }
 
-    private function guardAgainstDuplicate(): void
+    private function guardAgainstDuplicate(?string $email, ?string $subjectType, mixed $subjectId, mixed $exceptKey = null): void
     {
         if (config('invitation.duplicates.allow_pending_for_same_email_and_subject', false)) {
             return;
@@ -368,15 +370,19 @@ class InvitationManager
         $modelClass = config('invitation.model', Invitation::class);
 
         $query = $this->whereUnexpired($modelClass::query())
-            ->where('email', $this->email)
+            ->where('email', $email)
             ->where('status', InvitationStatus::Pending);
 
-        if ($this->subject) {
-            $query->where('subject_type', $this->subject->getMorphClass())
-                ->where('subject_id', $this->subject->getKey());
+        if ($subjectType !== null) {
+            $query->where('subject_type', $subjectType)
+                ->where('subject_id', $subjectId);
         } else {
             $query->whereNull('subject_type')
                 ->whereNull('subject_id');
+        }
+
+        if ($exceptKey !== null) {
+            $query->whereKeyNot($exceptKey);
         }
 
         if ($query->exists()) {
