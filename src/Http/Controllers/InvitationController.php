@@ -49,16 +49,7 @@ class InvitationController extends Controller
         $user = $request->user();
 
         if (! $user) {
-            if (Route::has('login')) {
-                redirect()->setIntendedUrl(route(config('invitation.route_names.preview', 'invitations.preview'), ['token' => $token]));
-
-                return redirect()
-                    ->route('login')
-                    ->with('message', 'Please log in to accept the invitation.');
-            }
-
-            return redirect()->back()
-                ->withErrors(['invitation' => 'Please log in to accept the invitation.']);
+            return $this->redirectGuestToLogin($token, 'Please log in to accept the invitation.');
         }
 
         try {
@@ -83,10 +74,19 @@ class InvitationController extends Controller
 
     public function decline(Request $request, string $token): RedirectResponse
     {
+        $user = $request->user();
+
+        if (! $user && config('invitation.decline.require_matching_email', false)) {
+            return $this->redirectGuestToLogin($token, 'Please log in to decline the invitation.');
+        }
+
         try {
-            $this->manager->decline($token);
+            /** @var Model|null $user */
+            $this->manager->decline($token, $user);
 
             return redirect()->back()->with('status', 'Invitation declined.');
+        } catch (InvitationEmailMismatchException) {
+            return redirect()->back()->withErrors(['invitation' => 'This invitation was sent to a different email address.']);
         } catch (InvitationNotFoundException) {
             return redirect()->back()->withErrors(['invitation' => 'Invalid invitation token.']);
         } catch (InvitationExpiredException) {
@@ -98,5 +98,19 @@ class InvitationController extends Controller
         } catch (InvitationDeclinedException) {
             return redirect()->back()->withErrors(['invitation' => 'This invitation has already been declined.']);
         }
+    }
+
+    private function redirectGuestToLogin(string $token, string $message): RedirectResponse
+    {
+        if (Route::has('login')) {
+            redirect()->setIntendedUrl(route(config('invitation.route_names.preview', 'invitations.preview'), ['token' => $token]));
+
+            return redirect()
+                ->route('login')
+                ->with('message', $message);
+        }
+
+        return redirect()->back()
+            ->withErrors(['invitation' => $message]);
     }
 }

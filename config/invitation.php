@@ -59,6 +59,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Declining
+    |--------------------------------------------------------------------------
+    | Off by default: anyone holding the link can decline, signed in or not.
+    | Set to true to bind declining to the invited address like accepting:
+    | decline() then throws InvitationEmailMismatchException unless it is given
+    | a user whose email matches, and the decline route sends a guest to the
+    | login page first.
+    */
+    'decline' => [
+        'require_matching_email' => false,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Routes
     |--------------------------------------------------------------------------
     */

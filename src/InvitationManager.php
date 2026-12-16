@@ -262,9 +262,13 @@ class InvitationManager
     /**
      * Decline an invitation by token (invitee refuses).
      */
-    public function decline(string $token): Invitation
+    public function decline(string $token, ?Model $user = null): Invitation
     {
         $invitation = $this->findByToken($token);
+
+        if (config('invitation.decline.require_matching_email', false)) {
+            $this->ensureEmailMatches($invitation, $user);
+        }
 
         $this->transition($invitation, $this->eligibleUnexpired($invitation), [
             'status' => InvitationStatus::Declined->value,
@@ -439,9 +443,9 @@ class InvitationManager
         };
     }
 
-    private function ensureEmailMatches(Invitation $invitation, Model $user): void
+    private function ensureEmailMatches(Invitation $invitation, ?Model $user): void
     {
-        if ($this->normalizeEmail($invitation->email) !== $this->normalizeEmail($user->getAttribute('email'))) {
+        if ($this->normalizeEmail($invitation->email) !== $this->normalizeEmail($user?->getAttribute('email'))) {
             throw new InvitationEmailMismatchException;
         }
     }

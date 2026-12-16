@@ -163,7 +163,10 @@ The invitee can actively refuse an invitation:
 
 ```php
 Invitations::decline($token);
+Invitations::decline($token, $user); // checked when invitation.decline.require_matching_email is true
 ```
+
+By default, declining is not bound to the invitee: anyone holding the link can decline, signed in or not, and the package's decline route accepts guests. A declined invitation cannot be resent, but the inviter can send a new one to the same address. Set `invitation.decline.require_matching_email` to `true` to bind declining like accepting: `decline()` then throws `InvitationEmailMismatchException` unless it is given a user whose email matches the invited address (trimmed, case-insensitive), and the decline route sends a guest to the login page first, as the accept route does.
 
 ### Resending an invitation
 
@@ -407,6 +410,8 @@ The **preview page** (`GET`) is public: anyone with the link can view the invita
 
 The **accept route** (`POST`) does not carry an `auth` middleware by default, but it does not accept anonymously either: the controller checks for a signed-in user itself. A guest is redirected to the named `login` route (when one exists; otherwise the request is redirected back with an error), with the preview page stored as the session's intended URL, so a login flow that finishes with `redirect()->intended()` returns the user to the invitation. The token is not passed in the login URL's query string.
 
+The **decline route** (`POST`) accepts a guest by default. With `invitation.decline.require_matching_email` set to `true`, it handles a guest like the accept route and refuses a signed-in user whose email does not match. See [Declining an invitation](#declining-an-invitation-by-invitee).
+
 The accept route also inherits the email check described under [Accepting an invitation](#accepting-an-invitation): a signed-in user whose email does not match the invited address gets "This invitation was sent to a different email address." instead of being accepted.
 
 Two common patterns:
@@ -494,6 +499,9 @@ return [
     'accept' => [
         'require_matching_email' => true,
     ],
+    'decline' => [
+        'require_matching_email' => false,
+    ],
     'token_strategy' => 'hmac', // 'hmac' (recommended) or 'hash'
     'token_hmac_key' => env('INVITATION_TOKEN_HMAC_KEY'), // min 32 chars; falls back to APP_KEY
 ];
@@ -504,7 +512,7 @@ return [
 All exceptions extend `InvitationException`:
 
 - `InvitationNotFoundException`: Token invalid or no matching invitation
-- `InvitationEmailMismatchException`: Extends `InvitationNotFoundException`. The given user's email does not match the invited address
+- `InvitationEmailMismatchException`: Extends `InvitationNotFoundException`. The given user's email does not match the invited address (on accept, and on decline when `invitation.decline.require_matching_email` is `true`)
 - `InvitationExpiredException`: Invitation has expired
 - `InvitationAlreadyAcceptedException`: Already accepted
 - `InvitationCancelledException`: Invitation was cancelled

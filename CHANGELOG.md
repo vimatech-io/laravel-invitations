@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `invitation.decline.require_matching_email` (default `false`). Since 1.3.0 accepting is bound to the invited address, but declining is not: anyone holding a leaked invitation link can decline it, signed in or not, and a declined invitation cannot be resent (the inviter has to send a new one). Set the key to `true` to bind declining the same way: `decline($token, $user)` takes an optional user and throws `InvitationEmailMismatchException` unless that user's email matches, and the `POST /invitations/{token}/decline` route sends a guest to the login page (with the preview as the intended URL) and refuses a signed-in user whose email differs. The default leaves declining exactly as it was. A config file published before this release does not have the key and gets the default.
 - `InvitationToken::usesHmac()` and `InvitationToken::hmac()`.
 
 ### Changed
