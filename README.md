@@ -450,9 +450,18 @@ invitations
   matching and holders see "invitation not found". Set `INVITATION_TOKEN_HMAC_KEY` to decouple
   them. To adopt one without invalidating tokens already sent, set it to your current `APP_KEY`
   value first: the hashes are byte-identical. Rotate the two independently afterwards.
-- Bcrypt: non-deterministic, requires iterating records (O(n)), resistant to DB leaks
+- Hash (`token_strategy` set to `hash`, bcrypt by default): non-deterministic, so a lookup cannot
+  use the index. Every token looked up, valid or not, costs one password hash check per stored
+  invitation, accepted and cancelled ones included, scanning newest first. At bcrypt's default cost
+  of 10, measured on a laptop, that is about 60 ms per stored row for one unknown token sent to
+  the public preview route. It adds no
+  practical protection over HMAC for a database leak: the tokens are 64 random characters, which
+  cannot be brute-forced from an HMAC digest either, as long as the HMAC key is not leaked with the
+  database. Prefer `hmac` with a dedicated key.
+- Switching from `hmac` to `hash` keeps the tokens already issued working. Switching from `hash`
+  to `hmac` does not: tokens issued under `hash` are no longer found.
 - The plain token is only available at the moment of creation/sending
-- Token verification uses constant-time comparison
+- Token verification uses constant-time comparison (`hash_equals` for HMAC, `password_verify` for hash)
 - Route tokens are validated via regex constraint (`[a-zA-Z0-9]{64}`)
 
 ## Configuration

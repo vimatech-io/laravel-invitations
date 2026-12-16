@@ -321,8 +321,6 @@ class InvitationManager
     }
 
     /**
-     * Find an invitation by verifying a plain token against stored hashes.
-     *
      * @throws InvitationNotFoundException
      */
     public function findByToken(string $token): Invitation
@@ -330,26 +328,23 @@ class InvitationManager
         /** @var class-string<Invitation> $modelClass */
         $modelClass = config('invitation.model', Invitation::class);
 
-        $strategy = config('invitation.token_strategy', 'hash');
+        /** @var Invitation|null $invitation */
+        $invitation = $modelClass::query()
+            ->where('token_hash', InvitationToken::hmac($token))
+            ->first();
 
-        // HMAC is deterministic: we can do a direct DB lookup
-        if ($strategy === 'hmac') {
-            $hashed = InvitationToken::hash($token);
+        if ($invitation) {
+            return $invitation;
+        }
 
-            /** @var Invitation|null $invitation */
-            $invitation = $modelClass::query()
-                ->where('token_hash', $hashed)
-                ->first();
-
-            if ($invitation) {
-                return $invitation;
-            }
-
+        if (InvitationToken::usesHmac()) {
             throw new InvitationNotFoundException;
         }
 
-        // Bcrypt: must iterate, but stream results to limit memory usage
-        $invitations = $modelClass::query()->lazyById(500);
+        // Rows written under the hmac strategy are hex digests, never password hashes.
+        $invitations = $modelClass::query()
+            ->where('token_hash', 'like', '$%')
+            ->lazyByIdDesc(500);
 
         foreach ($invitations as $invitation) {
             if (InvitationToken::verify($token, $invitation->token_hash)) {

@@ -111,8 +111,12 @@ return [
     |--------------------------------------------------------------------------
     | Token Hashing Strategy
     |--------------------------------------------------------------------------
-    | Supported: "hmac" (hash_hmac with app key, recommended), "hash" (Hash::make/check)
-    | "hmac" allows direct DB lookups (O(1)), "hash" requires iterating all records (O(n)).
+    | Supported: "hmac" (recommended, keyed by token_hmac_key below) and "hash"
+    | (Hash::make, bcrypt by default). "hmac" finds a token with one indexed
+    | query. "hash" runs one password hash check per stored invitation, whatever
+    | its status, for every token looked up, including every unknown token sent
+    | to the public preview route. Switching from "hash" to "hmac" makes tokens
+    | already issued under "hash" unusable.
     */
     'token_strategy' => 'hmac',
 
