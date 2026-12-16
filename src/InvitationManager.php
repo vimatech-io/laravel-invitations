@@ -128,10 +128,6 @@ class InvitationManager
         return $this;
     }
 
-    /**
-     * Create the invitation and send the notification.
-     * Returns the invitation with the plain token set as a transient attribute.
-     */
     public function send(): Invitation
     {
         try {
@@ -149,9 +145,6 @@ class InvitationManager
         return $invitation;
     }
 
-    /**
-     * Create the invitation without sending notification.
-     */
     public function create(): Invitation
     {
         try {
@@ -185,7 +178,6 @@ class InvitationManager
         ]);
         $invitation->save();
 
-        // Store plain token as transient property (not persisted)
         $invitation->plainToken = $plainToken;
 
         event(new InvitationCreated($invitation));
@@ -193,9 +185,6 @@ class InvitationManager
         return $invitation;
     }
 
-    /**
-     * Accept an invitation by token.
-     */
     public function accept(string $token, ?Model $user = null): Invitation
     {
         $invitation = $this->findByToken($token);
@@ -207,9 +196,6 @@ class InvitationManager
         return $this->acceptResolved($invitation, $user);
     }
 
-    /**
-     * Accept a resolved invitation instance.
-     */
     private function acceptResolved(Invitation $invitation, ?Model $user = null): Invitation
     {
         if ($invitation->isExpired()) {
@@ -249,9 +235,6 @@ class InvitationManager
         return $this->acceptResolved($invitation, $user);
     }
 
-    /**
-     * Cancel an invitation.
-     */
     public function cancel(Invitation $invitation): Invitation
     {
         $this->transition($invitation, $this->eligible($invitation, InvitationStatus::Pending, InvitationStatus::Expired), [
@@ -264,9 +247,6 @@ class InvitationManager
         return $invitation;
     }
 
-    /**
-     * Decline an invitation by token (invitee refuses).
-     */
     public function decline(string $token, ?Model $user = null): Invitation
     {
         $invitation = $this->findByToken($token);
@@ -290,9 +270,6 @@ class InvitationManager
         return (bool) config('invitation.decline.require_matching_email', false);
     }
 
-    /**
-     * Resend an invitation notification with a new token.
-     */
     public function resend(Invitation $invitation): Invitation
     {
         $this->ensureInvitationUrlCanBeBuilt();
