@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- Laravel 11 support. Laravel 11 stopped receiving security fixes on 12 March 2026, and advisories published for the framework on 9 December 2026 cover every 11.x release with no fix to come: Composer 2.11 refuses to install any of them unless advisory blocking is turned off. An application on Laravel 11 resolves to the last release that declared it.
+
 ### Fixed
 
 - An `InvitationManager` kept for more than one invitation (constructor-injected in a service, or reused in a bulk loop) carried a failed chain into the next invitation. The builder was only reset after a successful insert, so when the duplicate guard threw `InvitationAlreadyExistsException`, or `send()` threw `InvitationConfigurationException`, the subject, inviter, expiry and metadata stayed on the instance: the next `to($other)->create()` was created against the previous subject with the previous metadata (for example a `role` of `owner`). The 1.2.0 fix only covered the `Invitations` facade. `create()` and `send()` now reset the builder whether they succeed or throw. A chain that is built and never sent still stays on an injected instance: resolve a fresh manager per invitation, or use the facade.
