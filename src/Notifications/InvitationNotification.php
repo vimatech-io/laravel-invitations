@@ -6,7 +6,7 @@ namespace Vimatech\Invitation\Notifications;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Route;
@@ -14,7 +14,7 @@ use ReflectionMethod;
 use Vimatech\Invitation\Exceptions\InvitationConfigurationException;
 use Vimatech\Invitation\Models\Invitation;
 
-class InvitationNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
+class InvitationNotification extends Notification implements ShouldBeEncrypted, ShouldQueueAfterCommit
 {
     use Queueable;
 

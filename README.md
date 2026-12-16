@@ -348,7 +348,9 @@ class CustomInvitationNotification extends InvitationNotification
 'notification' => App\Notifications\CustomInvitationNotification::class,
 ```
 
-A notification that does not extend `InvitationNotification` does not inherit `ShouldBeEncrypted`: implement it directly if the queued payload should be encrypted.
+The default notification also implements `ShouldQueueAfterCommit`: when `send()` or `resend()` runs inside a database transaction, the email is queued once the transaction commits, and not at all if it rolls back.
+
+A notification that does not extend `InvitationNotification` inherits neither `ShouldBeEncrypted` nor `ShouldQueueAfterCommit`: implement them directly if the queued payload should be encrypted and held until commit.
 
 Your notification will receive the `Invitation` model and the plain token in its constructor.
 
