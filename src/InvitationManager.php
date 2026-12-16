@@ -323,6 +323,8 @@ class InvitationManager
         /** @var class-string<Invitation> $modelClass */
         $modelClass = config('invitation.model', Invitation::class);
 
+        $usesHmac = InvitationToken::usesHmac();
+
         /** @var Invitation|null $invitation */
         $invitation = $modelClass::query()
             ->where('token_hash', InvitationToken::hmacHash($token))
@@ -332,7 +334,7 @@ class InvitationManager
             return $invitation;
         }
 
-        if (InvitationToken::usesHmac()) {
+        if ($usesHmac) {
             throw new InvitationNotFoundException;
         }
 

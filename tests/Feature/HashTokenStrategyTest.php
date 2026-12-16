@@ -60,6 +60,14 @@ it('refuses a token strategy it does not know', function (mixed $strategy) {
         ->toThrow(InvitationConfigurationException::class, 'token_strategy');
 })->with(['HMAC', 'bcrypt', null]);
 
+it('refuses an unknown token strategy even for a token it could find', function () {
+    $invitation = app(InvitationManager::class)->to('invitee@example.com')->create();
+    config()->set('invitation.token_strategy', 'HMAC');
+
+    expect(fn () => app(InvitationManager::class)->findByToken($invitation->plainToken))
+        ->toThrow(InvitationConfigurationException::class, 'token_strategy');
+});
+
 it('finds the newest invitation after one password check under the hash strategy', function () {
     config()->set('invitation.token_strategy', 'hash');
     foreach (range(1, 3) as $i) {
