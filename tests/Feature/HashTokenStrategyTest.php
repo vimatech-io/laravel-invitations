@@ -105,7 +105,7 @@ class CountingBcryptHasher extends BcryptHasher
 {
     public int $checks = 0;
 
-    public function check(#[\SensitiveParameter] $value, $hashedValue, array $options = []): bool
+    public function check(#[SensitiveParameter] $value, $hashedValue, array $options = []): bool
     {
         $this->checks++;
 

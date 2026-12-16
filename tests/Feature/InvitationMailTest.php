@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Vimatech\Invitation\InvitationManager;
+use Vimatech\Invitation\Models\Invitation;
 use Vimatech\Invitation\Notifications\InvitationNotification;
 use Vimatech\Invitation\Tests\Fixtures\User;
 
@@ -118,7 +119,7 @@ it('lets a locale set on the notification channel manager win over the request l
 
 class FixedLocaleInvitationNotification extends InvitationNotification
 {
-    public function __construct(\Vimatech\Invitation\Models\Invitation $invitation, ?string $plainToken = null)
+    public function __construct(Invitation $invitation, ?string $plainToken = null)
     {
         parent::__construct($invitation, $plainToken);
 
