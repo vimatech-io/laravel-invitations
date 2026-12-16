@@ -25,7 +25,6 @@
         "laravel/pint": "^1.29",
         "orchestra/testbench": "^10.0 || ^11.0",
         "pestphp/pest": "^3.0 || ^4.0",
-        "pestphp/pest-plugin-laravel": "^3.0 || ^4.0",
         "phpstan/phpstan": "^2.0"
     },
     "autoload": {
