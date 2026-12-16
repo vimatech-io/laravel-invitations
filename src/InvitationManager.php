@@ -94,6 +94,7 @@ class InvitationManager
     public function expiresAt(?CarbonInterface $date): static
     {
         $this->expiresAt = $date;
+        $this->neverExpires = false;
 
         return $this;
     }

@@ -34,6 +34,7 @@ class PendingInvitation
     public function expiresAt(?CarbonInterface $date): static
     {
         $this->expiresAt = $date;
+        $this->neverExpires = false;
 
         return $this;
     }
