@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Vimatech\Invitation\Exceptions\InvitationAlreadyExistsException;
 use Vimatech\Invitation\Exceptions\InvitationConfigurationException;
 use Vimatech\Invitation\Facades\Invitations;
@@ -73,4 +74,17 @@ it('does not carry a send refused for configuration into the next invitation', f
 
     expect($second->subject_id)->toBeNull()
         ->and($second->meta)->toBeNull();
+});
+
+it('does not carry a chain whose email was refused into the next invitation on an injected manager', function () {
+    $project = Project::create(['name' => 'Acme']);
+    $manager = app(InvitationManager::class);
+
+    expect(fn () => $manager->for($project)->withMeta(['role' => 'owner'])->to('not-an-email'))
+        ->toThrow(ValidationException::class);
+
+    $next = $manager->to('next@example.com')->create();
+
+    expect($next->subject_id)->toBeNull()
+        ->and($next->meta)->toBeNull();
 });

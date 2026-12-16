@@ -58,6 +58,8 @@ class InvitationManager
         );
 
         if ($validator->fails()) {
+            $this->reset();
+
             throw ValidationException::withMessages(['email' => 'The provided email address is invalid.']);
         }
 
@@ -71,6 +73,8 @@ class InvitationManager
         $email = $user->getAttribute('email');
 
         if (! is_string($email) || $email === '') {
+            $this->reset();
+
             throw new \InvalidArgumentException('The given model does not have an email attribute.');
         }
 
