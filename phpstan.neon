@@ -1,10 +1,11 @@
 includes:
     - ./vendor/phpstan/phpstan/conf/bleedingEdge.neon
+    - phpstan-baseline.neon
 
 parameters:
     level: 6
     paths:
         - src
+        # PHPStan analyses a trait only inside a class that uses it.
+        - tests/Fixtures
     tmpDir: build/phpstan
-    ignoreErrors:
-        - '#Trait .+ is used zero times and is not analysed#'

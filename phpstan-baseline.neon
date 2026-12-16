@@ -1,0 +1,7 @@
+parameters:
+	ignoreErrors:
+		-
+			rawMessage: 'Method Vimatech\Invitation\Tests\Fixtures\Project::pendingInvitations() should return Illuminate\Database\Eloquent\Relations\MorphMany<Vimatech\Invitation\Models\Invitation, $this(Vimatech\Invitation\Tests\Fixtures\Project)> but returns Illuminate\Database\Eloquent\Builder<Vimatech\Invitation\Models\Invitation>.'
+			identifier: return.type
+			count: 1
+			path: tests/Fixtures/Project.php
