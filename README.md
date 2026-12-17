@@ -12,7 +12,7 @@
 [![Total Downloads](https://img.shields.io/packagist/dt/vimatech/laravel-invitation.svg)](https://packagist.org/packages/vimatech/laravel-invitation)
 [![License](https://img.shields.io/packagist/l/vimatech/laravel-invitation.svg)](https://packagist.org/packages/vimatech/laravel-invitation)
 
-Invite someone by email to join, access or confirm something on any Eloquent model: an organization, a team, a project, a workspace, a document. The package handles the token, the email, the link and the lifecycle (accept, decline, cancel, resend, expire).
+Invite someone by email to join, access or confirm something on any Eloquent model: an organization, a team, a project, a workspace, a document. The package handles the token, the email, the link and the lifecycle: accept, decline, cancel, resend and expire.
 
 ## Why Laravel Invitations?
 
@@ -22,9 +22,28 @@ Invite someone by email to join, access or confirm something on any Eloquent mod
 - You can plug in your own acceptance handler and your own notification.
 - Emails are queued and translatable, and the public routes are rate limited.
 
+## Features
+
+| Feature | Supported |
+|---------|-----------|
+| Invite to any Eloquent model, or to nothing (global invitation) | Yes |
+| Send, accept, decline, cancel, resend | Yes |
+| Expiration, or no expiration | Yes |
+| Metadata stored with each invitation | Yes |
+| Duplicate guard for the same email and subject | Yes, can be turned off |
+| Tokens hashed with HMAC (default) or bcrypt | Yes |
+| Email check when a user accepts or declines | Yes (accept: on by default, decline: off by default) |
+| Queued, translatable email | Yes |
+| Custom acceptance handler | Yes |
+| Custom notification | Yes |
+| Events for each step | Yes |
+| Public preview, accept and decline routes with a rate limit | Yes |
+| UUID or ULID keys | Yes, edit the migration first |
+| Starter kit (Jetstream, Breeze) required | No |
+
 ## Requirements
 
-- PHP 8.3 to 8.5
+- PHP 8.3, 8.4 or 8.5
 - Laravel 12 or 13
 
 ## Installation
@@ -55,6 +74,10 @@ Publish the views (optional):
 ```bash
 php artisan vendor:publish --tag="invitation-views"
 ```
+
+## Upgrading
+
+Coming from 1.3 or earlier, read the 1.4.0 entry in the [CHANGELOG](https://github.com/vimatech-io/laravel-invitations/blob/main/CHANGELOG.md). It lists a few behaviour changes, such as the locale of queued notifications, and what to do for each.
 
 ## Quick start
 
@@ -254,7 +277,7 @@ Invitations::to('jane@example.com')
 `send()` creates the invitation, then queues the email.
 
 - On the `sync` queue, the email is sent inside `send()`. If the mail transport fails, `send()` throws after the invitation row was written.
-- Inside a database transaction, the email waits for the commit (the notification implements `ShouldQueueAfterCommit`). On the `sync` queue, a transport failure then throws from the commit, not from `send()`. The invitation is already committed, so the transaction no longer rolls it back.
+- Inside a database transaction, the email waits for the commit. The default notification implements `ShouldQueueAfterCommit`, so `send()` and `resend()` queue the email once the transaction commits, and not at all if it rolls back. On the `sync` queue, a transport failure then throws from the commit, not from `send()`. The invitation is already committed, so the transaction no longer rolls it back.
 
 Either way, calling `send()` again for the same address and subject throws `InvitationAlreadyExistsException`. To retry delivery, use `resend($invitation)`: it issues a new token for the existing invitation.
 
@@ -373,6 +396,8 @@ The inviter's name is escaped before it goes into the mail, so a name cannot bec
 
 If your subclass puts another user-controlled value in a mail line (a subject name, a custom message), call the protected `static::escapeMarkdown()` on it. The subject line is a header and is not parsed as Markdown.
 
+The constructor properties `$invitation` and `$plainToken` are plain public properties, not `readonly`. Do not redeclare them as `readonly` in your subclass. PHP 8.3 cannot restore a parent's readonly property from a subclass when the job comes back from the queue.
+
 ### Locale
 
 The manager sets the notification's locale to the application locale at send time. A queued email is therefore rendered in the sender's language, not the queue worker's. A locale set with `Notification::locale(...)` still wins. A notification that sets its own locale keeps it, which is also how you send every invitation in one language:
@@ -397,16 +422,11 @@ Point `notification` in the config at your class. It receives the `Invitation` m
 
 A class that does not extend `InvitationNotification` inherits neither `ShouldBeEncrypted` nor `ShouldQueueAfterCommit`. Implement them yourself if you want the payload encrypted and held until commit. You also have to escape user-controlled values yourself.
 
-The default notification implements `ShouldQueueAfterCommit`: inside a database transaction, `send()` and `resend()` queue the email once the transaction commits, and not at all if it rolls back.
-
-The constructor properties `$invitation` and `$plainToken` are plain public properties, not `readonly`. PHP 8.3 cannot restore a parent's readonly property from a subclass when the job comes back from the queue.
-
 ### Translations
 
-Notification strings, the preview page and the messages flashed by the accept and decline routes all use `__()`. Translate them with a JSON file:
+Notification strings, the preview page and the messages flashed by the accept and decline routes all use `__()`. To translate them, add a JSON file such as `lang/fr.json`:
 
 ```json
-// lang/fr.json
 {
     "You have been invited": "Vous avez été invité",
     "View Invitation": "Voir l'invitation",
@@ -451,7 +471,10 @@ Turning off `routes.enabled` removes these three routes, and also the route that
 ### Authentication and routes
 
 - **Preview (`GET`)** is public. Anyone with the link can see the invitation. An unknown token gets a `404`.
-- **Accept (`POST`)** has no `auth` middleware by default, but it does not accept anonymously either: the controller checks for a signed-in user. A guest is redirected to the `login` route if one exists, otherwise back with an error. The preview page is stored as the intended URL, so a login flow that ends with `redirect()->intended()` returns the user to the invitation. The token is never put in the login URL. A signed-in user whose email does not match gets "This invitation was sent to a different email address." instead of being accepted.
+- **Accept (`POST`)** has no `auth` middleware by default, but it does not accept anonymously either: the controller checks for a signed-in user.
+  - A guest is redirected to the `login` route if one exists, otherwise back with an error.
+  - The preview page is stored as the intended URL, so a login flow that ends with `redirect()->intended()` returns the user to the invitation. The token is never put in the login URL.
+  - A signed-in user whose email does not match gets "This invitation was sent to a different email address." instead of being accepted.
 - **Decline (`POST`)** accepts guests by default. With `invitation.decline.require_matching_email` set to `true`, it treats a guest like the accept route and refuses a signed-in user whose email does not match. See [Decline an invitation](#decline-an-invitation).
 
 Two common patterns:
@@ -500,16 +523,26 @@ The key is `invitation.token_hmac_key`. If you leave it unset, it falls back to 
 
 To adopt a dedicated key without invalidating tokens already sent, first set it to your current `APP_KEY` value. The hashes are byte-identical. Then rotate the two independently.
 
-### Hash (bcrypt by default)
+### Hash (bcrypt)
 
-Set `token_strategy` to `hash` to use it. The hash is not deterministic, so a lookup cannot use the index. The package checks the token against stored invitations one by one, newest first by primary key, until one matches. Accepted and cancelled invitations are included. The order holds for integer, ULID and UUIDv7 keys. With UUIDv4 keys it is arbitrary.
+Prefer `hmac` with a dedicated key. The `hash` strategy gives no real extra protection if your database leaks. The tokens are 64 random characters, which cannot be brute-forced from an HMAC digest either, as long as the HMAC key does not leak with the database.
+
+Set `token_strategy` to `hash` to use bcrypt.
+
+#### Cost
+
+The hash is not deterministic, so a lookup cannot use the index. The package checks the token against stored invitations one by one, newest first by primary key, until one matches. Accepted and cancelled invitations are included. The order holds for integer, ULID and UUIDv7 keys. With UUIDv4 keys it is arbitrary.
 
 An unknown token sent to the public preview route therefore costs one bcrypt check per stored row.
 
-This gives no real extra protection over HMAC if your database leaks. The tokens are 64 random characters, which cannot be brute-forced from an HMAC digest either, as long as the HMAC key does not leak with the database. Prefer `hmac` with a dedicated key.
+#### HMAC key still needed
 
-- Under `hash`, a lookup first tries an HMAC digest of the token, to find tokens issued before a switch from `hmac`. It still needs an HMAC key: `INVITATION_TOKEN_HMAC_KEY` or `APP_KEY`. With neither, or with a dedicated key shorter than 32 characters, it throws `InvitationConfigurationException`.
-- Switching from `hmac` to `hash` keeps issued tokens working. Switching from `hash` to `hmac` does not: tokens issued under `hash` are no longer found.
+Under `hash`, a lookup first tries an HMAC digest of the token, to find tokens issued before a switch from `hmac`. It still needs an HMAC key: `INVITATION_TOKEN_HMAC_KEY` or `APP_KEY`. With neither, or with a dedicated key shorter than 32 characters, it throws `InvitationConfigurationException`.
+
+#### Switching strategy
+
+- From `hmac` to `hash`: issued tokens keep working.
+- From `hash` to `hmac`: tokens issued under `hash` are no longer found.
 
 ## Configuration
 
@@ -570,21 +603,21 @@ composer analyse    # PHPStan
 composer format     # Pint
 ```
 
-## Contributing
-
-See [CONTRIBUTING.md](https://github.com/vimatech-io/laravel-invitations/blob/main/CONTRIBUTING.md).
-
 ## Changelog
 
-See [CHANGELOG.md](https://github.com/vimatech-io/laravel-invitations/blob/main/CHANGELOG.md) for what changed in each release.
+See the [CHANGELOG](https://github.com/vimatech-io/laravel-invitations/blob/main/CHANGELOG.md) for what changed in each release.
 
-## Security vulnerabilities
+## Contributing
 
-If you find a vulnerability, read the [security policy](https://github.com/vimatech-io/laravel-invitations/blob/main/SECURITY.md). Do not open a public GitHub issue.
+Contributions are welcome. Run `composer test`, `composer analyse` and `composer format` before you open a pull request. See [CONTRIBUTING](https://github.com/vimatech-io/laravel-invitations/blob/main/CONTRIBUTING.md).
+
+## Security
+
+Do not open a public issue for a vulnerability. Follow the [security policy](https://github.com/vimatech-io/laravel-invitations/blob/main/SECURITY.md).
 
 ## License
 
-The MIT License (MIT). See the [License File](https://github.com/vimatech-io/laravel-invitations/blob/main/LICENSE.md).
+MIT. See the [license file](https://github.com/vimatech-io/laravel-invitations/blob/main/LICENSE.md).
 
 ## Credits
 
