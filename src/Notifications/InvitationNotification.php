@@ -6,7 +6,7 @@ namespace Vimatech\Invitation\Notifications;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Route;
@@ -14,13 +14,13 @@ use ReflectionMethod;
 use Vimatech\Invitation\Exceptions\InvitationConfigurationException;
 use Vimatech\Invitation\Models\Invitation;
 
-class InvitationNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
+class InvitationNotification extends Notification implements ShouldBeEncrypted, ShouldQueueAfterCommit
 {
     use Queueable;
 
     public function __construct(
-        public readonly Invitation $invitation,
-        public readonly ?string $plainToken = null,
+        public Invitation $invitation,
+        public ?string $plainToken = null,
     ) {}
 
     /** @return array<int, string> */
@@ -41,10 +41,20 @@ class InvitationNotification extends Notification implements ShouldBeEncrypted, 
 
         $inviterName = $this->getInviterName();
         if ($inviterName) {
-            $message->line(__('Invited by: :name', ['name' => $inviterName]));
+            $message->line(__('Invited by: :name', ['name' => static::escapeMarkdown($inviterName)]));
         }
 
         return $message;
+    }
+
+    /**
+     * The mail template HTML-escapes the line before Markdown parses it, so <, > and & must stay unescaped.
+     */
+    protected static function escapeMarkdown(string $text): string
+    {
+        $inline = (string) preg_replace('/([\\\\`*_\[\]!~])/', '\\\\$1', $text);
+
+        return (string) preg_replace('/^(\s*)(?:([#+\-])|(\d+)([.)]))/', '$1$3\\\\$2$4', $inline);
     }
 
     protected function getSubjectLine(): string

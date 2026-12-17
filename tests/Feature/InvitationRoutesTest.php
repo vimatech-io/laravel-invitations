@@ -22,12 +22,10 @@ it('shows the invitation preview page with valid token', function () {
     $response->assertViewHas('invitation');
 });
 
-it('redirects when previewing with invalid token', function () {
+it('answers a preview with an invalid token with a 404', function () {
     $token = Str::random(64);
 
-    $response = $this->get(route('invitations.preview', ['token' => $token]));
-
-    $response->assertRedirect();
+    $this->get(route('invitations.preview', ['token' => $token]))->assertNotFound();
 });
 
 it('redirects to login when accepting without auth', function () {
@@ -70,4 +68,23 @@ it('shows error when declining with invalid token', function () {
     $response = $this->post(route('invitations.decline', ['token' => $token]));
 
     $response->assertSessionHasErrors('invitation');
+});
+
+it('translates the messages it flashes', function () {
+    app('translator')->addJsonPath(__DIR__.'/../Fixtures/lang');
+    app()->setLocale('fr');
+    $invitation = app(InvitationManager::class)->to('john@example.com')->create();
+
+    $this->post(route('invitations.decline', ['token' => $invitation->plainToken]))
+        ->assertSessionHas('status', 'Invitation refusée.');
+});
+
+it('translates the error it flashes for a refused transition', function () {
+    app('translator')->addJsonPath(__DIR__.'/../Fixtures/lang');
+    app()->setLocale('fr');
+    $invitation = app(InvitationManager::class)->to('john@example.com')->create();
+    app(InvitationManager::class)->decline($invitation->plainToken);
+
+    $this->post(route('invitations.decline', ['token' => $invitation->plainToken]))
+        ->assertSessionHasErrors(['invitation' => 'Cette invitation a déjà été refusée.']);
 });

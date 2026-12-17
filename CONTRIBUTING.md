@@ -1,8 +1,8 @@
 # Contributing
 
-Thank you for considering contributing to Laravel Invitations!
+Thanks for considering a contribution to Laravel Invitations.
 
-## Development Setup
+## Setup
 
 ```bash
 git clone https://github.com/vimatech-io/laravel-invitations.git
@@ -10,31 +10,21 @@ cd laravel-invitations
 composer install
 ```
 
-## Running Tests
+## Checks
 
 ```bash
-composer test
+composer test      # tests
+composer format    # code style
+composer analyse   # static analysis
 ```
 
-## Code Style
+## Pull requests
 
-```bash
-composer format
-```
+- Fork the repository and create a feature branch.
+- Add tests for new features.
+- Make sure the tests pass and PHPStan is clean.
+- Open the PR against `main`.
 
-## Static Analysis
+## Security issues
 
-```bash
-composer analyse
-```
-
-## Pull Requests
-
-- Fork the repo, create a feature branch
-- Add tests for new features
-- Ensure all tests pass and PHPStan is clean
-- Submit a PR against `main`
-
-## Security Vulnerabilities
-
-Please report security issues to hello@adelzemzemi.com directly.
+Do not open a public issue. Email hello@adelzemzemi.com.

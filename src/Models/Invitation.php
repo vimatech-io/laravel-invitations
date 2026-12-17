@@ -59,6 +59,12 @@ class Invitation extends Model
      */
     public ?string $plainToken = null;
 
+    /** @return array<int, string> */
+    public function __sleep(): array
+    {
+        return array_values(array_diff(parent::__sleep(), ['plainToken']));
+    }
+
     protected function casts(): array
     {
         return [
@@ -143,7 +149,7 @@ class Invitation extends Model
     /** @param Builder<Invitation> $query */
     public function scopeForEmail(Builder $query, string $email): void
     {
-        $query->where('email', $email);
+        $query->where('email', static::normalizeEmail($email));
     }
 
     /** @param Builder<Invitation> $query */
@@ -161,6 +167,11 @@ class Invitation extends Model
     }
 
     // ──── Helpers ────
+
+    public static function normalizeEmail(string $email): string
+    {
+        return mb_strtolower(trim($email), 'UTF-8');
+    }
 
     public function isPending(): bool
     {

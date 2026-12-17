@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Notifications\Notification as BaseNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -58,10 +59,12 @@ class InvitationManager
         );
 
         if ($validator->fails()) {
+            $this->reset();
+
             throw ValidationException::withMessages(['email' => 'The provided email address is invalid.']);
         }
 
-        $this->email = strtolower($email);
+        $this->email = Invitation::normalizeEmail($email);
 
         return $this;
     }
@@ -71,6 +74,8 @@ class InvitationManager
         $email = $user->getAttribute('email');
 
         if (! is_string($email) || $email === '') {
+            $this->reset();
+
             throw new \InvalidArgumentException('The given model does not have an email attribute.');
         }
 
@@ -94,6 +99,7 @@ class InvitationManager
     public function expiresAt(?CarbonInterface $date): static
     {
         $this->expiresAt = $date;
+        $this->neverExpires = false;
 
         return $this;
     }
@@ -122,15 +128,15 @@ class InvitationManager
         return $this;
     }
 
-    /**
-     * Create the invitation and send the notification.
-     * Returns the invitation with the plain token set as a transient attribute.
-     */
     public function send(): Invitation
     {
-        $this->ensureInvitationUrlCanBeBuilt();
+        try {
+            $this->ensureInvitationUrlCanBeBuilt();
 
-        $invitation = $this->create();
+            $invitation = $this->create();
+        } finally {
+            $this->reset();
+        }
 
         $this->sendNotification($invitation);
 
@@ -139,12 +145,18 @@ class InvitationManager
         return $invitation;
     }
 
-    /**
-     * Create the invitation without sending notification.
-     */
     public function create(): Invitation
     {
-        $this->guardAgainstDuplicate();
+        try {
+            return $this->createFromBuilder();
+        } finally {
+            $this->reset();
+        }
+    }
+
+    private function createFromBuilder(): Invitation
+    {
+        $this->guardAgainstDuplicate($this->email, $this->subject?->getMorphClass(), $this->subject?->getKey());
 
         [$plainToken, $hashedToken] = InvitationToken::generate();
 
@@ -166,19 +178,13 @@ class InvitationManager
         ]);
         $invitation->save();
 
-        // Store plain token as transient property (not persisted)
         $invitation->plainToken = $plainToken;
 
         event(new InvitationCreated($invitation));
 
-        $this->reset();
-
         return $invitation;
     }
 
-    /**
-     * Accept an invitation by token.
-     */
     public function accept(string $token, ?Model $user = null): Invitation
     {
         $invitation = $this->findByToken($token);
@@ -190,9 +196,6 @@ class InvitationManager
         return $this->acceptResolved($invitation, $user);
     }
 
-    /**
-     * Accept a resolved invitation instance.
-     */
     private function acceptResolved(Invitation $invitation, ?Model $user = null): Invitation
     {
         if ($invitation->isExpired()) {
@@ -232,9 +235,6 @@ class InvitationManager
         return $this->acceptResolved($invitation, $user);
     }
 
-    /**
-     * Cancel an invitation.
-     */
     public function cancel(Invitation $invitation): Invitation
     {
         $this->transition($invitation, $this->eligible($invitation, InvitationStatus::Pending, InvitationStatus::Expired), [
@@ -247,12 +247,13 @@ class InvitationManager
         return $invitation;
     }
 
-    /**
-     * Decline an invitation by token (invitee refuses).
-     */
-    public function decline(string $token): Invitation
+    public function decline(string $token, ?Model $user = null): Invitation
     {
         $invitation = $this->findByToken($token);
+
+        if ($user && $this->declineRequiresMatchingEmail()) {
+            $this->ensureEmailMatches($invitation, $user);
+        }
 
         $this->transition($invitation, $this->eligibleUnexpired($invitation), [
             'status' => InvitationStatus::Declined->value,
@@ -264,16 +265,24 @@ class InvitationManager
         return $invitation;
     }
 
-    /**
-     * Resend an invitation notification with a new token.
-     */
+    public function declineRequiresMatchingEmail(): bool
+    {
+        return (bool) config('invitation.decline.require_matching_email', false);
+    }
+
     public function resend(Invitation $invitation): Invitation
     {
         $this->ensureInvitationUrlCanBeBuilt();
 
+        $resendable = [InvitationStatus::Pending, InvitationStatus::Expired];
+
+        if (in_array($invitation->refresh()->status, $resendable, true)) {
+            $this->guardAgainstDuplicate($invitation->email, $invitation->subject_type, $invitation->subject_id, $invitation->getKey());
+        }
+
         [$plainToken, $hashedToken] = InvitationToken::generate();
 
-        $this->transition($invitation, $this->eligible($invitation, InvitationStatus::Pending, InvitationStatus::Expired), [
+        $this->transition($invitation, $this->eligible($invitation, ...$resendable), [
             'token_hash' => $hashedToken,
             'status' => InvitationStatus::Pending->value,
             'expires_at' => $this->configuredExpiration(),
@@ -307,8 +316,6 @@ class InvitationManager
     }
 
     /**
-     * Find an invitation by verifying a plain token against stored hashes.
-     *
      * @throws InvitationNotFoundException
      */
     public function findByToken(string $token): Invitation
@@ -316,26 +323,25 @@ class InvitationManager
         /** @var class-string<Invitation> $modelClass */
         $modelClass = config('invitation.model', Invitation::class);
 
-        $strategy = config('invitation.token_strategy', 'hash');
+        $usesHmac = InvitationToken::usesHmac();
 
-        // HMAC is deterministic: we can do a direct DB lookup
-        if ($strategy === 'hmac') {
-            $hashed = InvitationToken::hash($token);
+        /** @var Invitation|null $invitation */
+        $invitation = $modelClass::query()
+            ->where('token_hash', InvitationToken::hmacHash($token))
+            ->first();
 
-            /** @var Invitation|null $invitation */
-            $invitation = $modelClass::query()
-                ->where('token_hash', $hashed)
-                ->first();
+        if ($invitation) {
+            return $invitation;
+        }
 
-            if ($invitation) {
-                return $invitation;
-            }
-
+        if ($usesHmac) {
             throw new InvitationNotFoundException;
         }
 
-        // Bcrypt: must iterate, but stream results to limit memory usage
-        $invitations = $modelClass::query()->lazyById(500);
+        // Rows written under the hmac strategy are hex digests, never password hashes.
+        $invitations = $modelClass::query()
+            ->where('token_hash', 'like', '$%')
+            ->lazyByIdDesc(500);
 
         foreach ($invitations as $invitation) {
             if (InvitationToken::verify($token, $invitation->token_hash)) {
@@ -346,7 +352,7 @@ class InvitationManager
         throw new InvitationNotFoundException;
     }
 
-    private function guardAgainstDuplicate(): void
+    private function guardAgainstDuplicate(?string $email, ?string $subjectType, mixed $subjectId, mixed $exceptKey = null): void
     {
         if (config('invitation.duplicates.allow_pending_for_same_email_and_subject', false)) {
             return;
@@ -356,15 +362,19 @@ class InvitationManager
         $modelClass = config('invitation.model', Invitation::class);
 
         $query = $this->whereUnexpired($modelClass::query())
-            ->where('email', $this->email)
+            ->where('email', $email)
             ->where('status', InvitationStatus::Pending);
 
-        if ($this->subject) {
-            $query->where('subject_type', $this->subject->getMorphClass())
-                ->where('subject_id', $this->subject->getKey());
+        if ($subjectType !== null) {
+            $query->where('subject_type', $subjectType)
+                ->where('subject_id', $subjectId);
         } else {
             $query->whereNull('subject_type')
                 ->whereNull('subject_id');
+        }
+
+        if ($exceptKey !== null) {
+            $query->whereKeyNot($exceptKey);
         }
 
         if ($query->exists()) {
@@ -428,14 +438,9 @@ class InvitationManager
 
     private function ensureEmailMatches(Invitation $invitation, Model $user): void
     {
-        if ($this->normalizeEmail($invitation->email) !== $this->normalizeEmail($user->getAttribute('email'))) {
+        if (Invitation::normalizeEmail($invitation->email) !== Invitation::normalizeEmail((string) $user->getAttribute('email'))) {
             throw new InvitationEmailMismatchException;
         }
-    }
-
-    private function normalizeEmail(mixed $email): string
-    {
-        return strtolower(trim((string) $email));
     }
 
     private function ensureInvitationUrlCanBeBuilt(): void
@@ -452,10 +457,13 @@ class InvitationManager
         /** @var class-string $notificationClass */
         $notificationClass = config('invitation.notification');
 
-        $plainToken = $invitation->plainToken;
+        $notification = new $notificationClass($invitation, $invitation->plainToken);
 
-        Notification::route('mail', $invitation->email)
-            ->notify(new $notificationClass($invitation, $plainToken));
+        if ($notification instanceof BaseNotification && $notification->locale === null) {
+            $notification->locale(app()->getLocale());
+        }
+
+        Notification::route('mail', $invitation->email)->notify($notification);
     }
 
     private function runAcceptanceHandler(Invitation $invitation, ?Model $user): void

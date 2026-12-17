@@ -28,9 +28,7 @@ class InvitationToken
      */
     public static function verify(string $plainToken, string $hashedToken): bool
     {
-        $strategy = config('invitation.token_strategy', 'hash');
-
-        if ($strategy === 'hmac') {
+        if (static::usesHmac()) {
             return hash_equals($hashedToken, static::hmacHash($plainToken));
         }
 
@@ -42,16 +40,25 @@ class InvitationToken
      */
     public static function hash(string $plainToken): string
     {
-        $strategy = config('invitation.token_strategy', 'hash');
-
-        if ($strategy === 'hmac') {
+        if (static::usesHmac()) {
             return static::hmacHash($plainToken);
         }
 
         return Hash::make($plainToken);
     }
 
-    protected static function hmacHash(string $plainToken): string
+    public static function usesHmac(): bool
+    {
+        $strategy = config('invitation.token_strategy', 'hmac');
+
+        return match ($strategy) {
+            'hmac' => true,
+            'hash' => false,
+            default => throw InvitationConfigurationException::unknownTokenStrategy($strategy),
+        };
+    }
+
+    public static function hmacHash(string $plainToken): string
     {
         return hash_hmac('sha256', $plainToken, static::hmacKey());
     }
@@ -72,8 +79,11 @@ class InvitationToken
             return $key;
         }
 
-        /** @var string $appKey */
         $appKey = config('app.key');
+
+        if (! is_string($appKey) || $appKey === '') {
+            throw InvitationConfigurationException::hmacKeyMissing();
+        }
 
         return $appKey;
     }
