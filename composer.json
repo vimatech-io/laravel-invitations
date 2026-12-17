@@ -1,7 +1,7 @@
 {
     "name": "vimatech/laravel-invitation",
-    "description": "Generic email-based invitations for Laravel. Invite anyone to any Eloquent model: teams, projects, workspaces. Fluent API, HMAC tokens, events, queued notifications, i18n.",
-    "keywords": ["laravel", "invitation", "email", "invite"],
+    "description": "Email invitations for Laravel. Invite anyone to any Eloquent model: teams, projects, workspaces. Fluent API, HMAC tokens, events, queued and translatable emails.",
+    "keywords": ["laravel", "invitation", "invitations", "email", "invite", "eloquent", "team"],
     "homepage": "https://vimatech.io/open-source/",
     "support": {
         "issues": "https://github.com/vimatech-io/laravel-invitations/issues",
